@@ -3,365 +3,432 @@
 const DEFAULTS = {
   enabled: true,
   whitelistDomains: [],
-  liveRules: [],
-  liveRulesUpdatedAt: 0,
-  totalBlocked: 0
+  customCss: {},
+  liveRulesUpdatedAt: 0
 };
 
-const LIVE_RULE_MIN_ID = 1;
-const LIVE_RULE_MAX_ID = 5_000;
-const WHITELIST_RULE_MIN_ID = 10_001;
-const MAX_WHITELISTED_SITES = 2_000;
-const LIVE_REFRESH_ALARM = 'weblock-filter-list-refresh';
-const LIVE_LIST_URLS = [
-  'https://easylist-downloads.adblockplus.org/easylist.txt',
-  'https://easylist.to/easylist/easylist.txt'
+const WHITELIST_ID_BASE = 1;
+const MAX_PAUSED_SITES = 2000;
+const LIVE_ID_BASE = 10_001;
+const MAX_LIVE_RULES = 25_000;
+const REFRESH_ALARM = 'weblock-refresh';
+const REFRESH_EVERY_MS = 23 * 60 * 60 * 1000;
+
+// Domain-level rules refreshed daily, between extension releases.
+const LIVE_LISTS = [
+  ['https://easylist-downloads.adblockplus.org/easylist.txt', 'https://easylist.to/easylist/easylist.txt'],
+  ['https://easylist-downloads.adblockplus.org/easyprivacy.txt', 'https://easylist.to/easylist/easyprivacy.txt'],
+  ['https://filters.adtidy.org/extension/ublock/filters/3.txt'],
+  ['https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=1&mimetype=plaintext']
 ];
 
-let totalBlocked = 0;
-let counterWriteQueue = Promise.resolve();
+// ---- helpers --------------------------------------------------------------
 
 function normalizeHost(value) {
   if (typeof value !== 'string') return null;
   const host = value.trim().toLowerCase().replace(/^\.+|\.+$/g, '');
-  if (!host || host.length > 253 || host.includes('/') || host.includes(':')) return null;
+  if (!host || host.length > 253) return null;
   if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host)) return null;
   return host;
 }
 
-function hostMatches(hostname, domain) {
-  return hostname === domain || hostname.endsWith(`.${domain}`);
-}
+const hostMatches = (host, domain) => host === domain || host.endsWith('.' + domain);
 
-async function readSettings() {
-  const values = await chrome.storage.local.get(DEFAULTS);
-  return { ...DEFAULTS, ...values };
-}
-
-async function ensureDefaults() {
-  const values = await chrome.storage.local.get(Object.keys(DEFAULTS));
-  const missing = {};
-  for (const [key, value] of Object.entries(DEFAULTS)) {
-    if (typeof values[key] === 'undefined') missing[key] = value;
+// Lookup keys for a host: "a.b.example.co.uk" gives itself, b.example.co.uk, example.co.uk, co.uk,
+// plus the "example.*" style used by filter lists.
+function keysFor(host) {
+  const parts = host.split('.');
+  const keys = [];
+  for (let i = 0; i < parts.length; i++) {
+    keys.push(parts.slice(i).join('.'));
+    for (let j = i + 1; j < parts.length; j++) {
+      if (parts.length - j <= 2) keys.push(parts.slice(i, j).join('.') + '.*');
+    }
   }
-  if (Object.keys(missing).length) await chrome.storage.local.set(missing);
-  const state = await readSettings();
-  totalBlocked = Number(state.totalBlocked) || 0;
+  return keys;
 }
 
-async function applyStaticRulesets(enabled) {
-  const manifest = chrome.runtime.getManifest();
-  const ids = (manifest.declarative_net_request?.rule_resources || []).map((item) => item.id);
-  if (!ids.length) return;
+async function getSettings() {
+  return { ...DEFAULTS, ...(await chrome.storage.local.get(DEFAULTS)) };
+}
 
-  await chrome.declarativeNetRequest.updateEnabledRulesets({
-    enableRulesetIds: enabled ? ids : [],
-    disableRulesetIds: enabled ? [] : ids
+function isPaused(host, settings) {
+  return (settings.whitelistDomains || []).some((d) => hostMatches(host, d));
+}
+
+// ---- cosmetic data --------------------------------------------------------
+
+let cosmeticPromise = null;
+
+function loadCosmetic() {
+  if (!cosmeticPromise) {
+    cosmeticPromise = fetch(chrome.runtime.getURL('cosmetic.json'))
+      .then((r) => r.json())
+      .then((data) => {
+        const global = new Set(data.exceptions['*'] || []);
+        data.baseCss = data.generic.filter((s) => !global.has(s)).map(rule).join('\n');
+        return data;
+      })
+      .catch((err) => {
+        console.warn('[WeBlock] could not load cosmetic.json', err);
+        cosmeticPromise = null;
+        return { generic: [], specific: {}, exceptions: {}, procedural: {}, scriptlets: {}, baseCss: '' };
+      });
+  }
+  return cosmeticPromise;
+}
+
+const rule = (selector) => `${selector}{display:none!important}`;
+
+const safeSelector = (s) => typeof s === 'string' && s.length > 0 && s.length < 800 && !/[{}]|\/\*/.test(s);
+
+function cssFor(data, host, isTop, custom) {
+  const keys = keysFor(host);
+  const skip = new Set();
+  for (const key of keys) for (const s of data.exceptions[key] || []) skip.add(s);
+
+  const out = [];
+  if (isTop) {
+    if (skip.size) {
+      const global = new Set(data.exceptions['*'] || []);
+      for (const s of data.generic) if (!global.has(s) && !skip.has(s)) out.push(rule(s));
+    } else {
+      out.push(data.baseCss);
+    }
+  }
+  for (const key of keys) {
+    for (const entry of data.specific[key] || []) {
+      const selector = Array.isArray(entry) ? entry[0] : entry;
+      if (Array.isArray(entry) && entry[1].some((d) => hostMatches(host, d))) continue;
+      if (!skip.has(selector)) out.push(rule(selector));
+    }
+  }
+  for (const s of custom) if (safeSelector(s)) out.push(rule(s));
+  return out.join('\n');
+}
+
+function collect(table, host) {
+  const found = [];
+  for (const key of keysFor(host)) {
+    for (const entry of table[key] || []) found.push(entry);
+  }
+  return found;
+}
+
+// ---- injection on navigation ---------------------------------------------
+
+async function inject(details) {
+  if (details.tabId < 0) return;
+  let url;
+  try { url = new URL(details.url); } catch { return; }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  const host = normalizeHost(url.hostname);
+  if (!host) return;
+
+  const settings = await getSettings();
+  if (!settings.enabled || isPaused(host, settings)) return;
+
+  const data = await loadCosmetic();
+  const isTop = details.frameId === 0;
+  const custom = isTop ? (settings.customCss[host] || []) : [];
+  const css = cssFor(data, host, isTop, custom);
+  const target = { tabId: details.tabId, frameIds: [details.frameId] };
+
+  if (css) chrome.scripting.insertCSS({ target, css, origin: 'USER' }).catch(() => {});
+}
+
+chrome.webNavigation.onCommitted.addListener(inject);
+
+// ---- static and dynamic network rules ------------------------------------
+
+async function rulesetSizes() {
+  try {
+    const info = await (await fetch(chrome.runtime.getURL('build-info.json'))).json();
+    return info.rulesetSizes || [];
+  } catch {
+    return [];
+  }
+}
+
+async function syncRulesets(on) {
+  const resources = chrome.runtime.getManifest().declarative_net_request?.rule_resources || [];
+  if (!resources.length) return;
+  const ids = resources.map((r) => r.id);
+
+  if (!on) {
+    await chrome.declarativeNetRequest.updateEnabledRulesets({ disableRulesetIds: ids });
+    return;
+  }
+
+  // Ship-enabled sets first, then as many of the rest as the shared pool allows.
+  const sizes = await rulesetSizes();
+  const enabled = new Set(await chrome.declarativeNetRequest.getEnabledRulesets());
+  const baseline = resources.filter((r) => r.enabled).map((r) => r.id).filter((id) => !enabled.has(id));
+  if (baseline.length) {
+    await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: baseline }).catch((e) => {
+      console.warn('[WeBlock] baseline rulesets', e.message);
+    });
+  }
+
+  let room = await chrome.declarativeNetRequest.getAvailableStaticRuleCount();
+  const extras = [];
+  resources.forEach((r, i) => {
+    if (r.enabled || enabled.has(r.id)) return;
+    const size = sizes[i] || 5000;
+    if (size <= room) { extras.push(r.id); room -= size; }
   });
+  for (const id of extras) {
+    await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds: [id] }).catch(() => {});
+  }
 }
 
-function stableRuleId(key, used) {
-  let hash = 2166136261;
-  for (let index = 0; index < key.length; index += 1) {
-    hash ^= key.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  let id = (hash >>> 0) % LIVE_RULE_MAX_ID + LIVE_RULE_MIN_ID;
-  while (used.has(id)) {
-    id = id >= LIVE_RULE_MAX_ID ? LIVE_RULE_MIN_ID : id + 1;
-  }
-  used.add(id);
-  return id;
-}
-
-function parseLightweightRules(filterText) {
-  const allowDomains = new Set();
-  const blockDomains = new Set();
-  const domainPattern = /^(?:\|\|)([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)\^$/i;
-
-  for (const rawLine of filterText.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith('!') || line.startsWith('[') || line.includes('$')) continue;
-
-    if (line.startsWith('@@')) {
-      const match = line.slice(2).match(domainPattern);
-      if (match) {
-        const domain = normalizeHost(match[1]);
-        if (domain) allowDomains.add(domain);
-      }
-      continue;
+// The page-world scripts have to start before the page's own scripts, which a
+// script injected from onCommitted can't promise. Registered content scripts do,
+// and registering them here (not in the manifest) lets pausing a site skip them.
+async function syncScripts(on, paused) {
+  const ids = ['wb-runner', 'wb-youtube'];
+  await chrome.scripting.unregisterContentScripts({ ids }).catch(() => {});
+  if (!on) return;
+  const exclude = (domains) => domains.flatMap((d) => [`*://${d}/*`, `*://*.${d}/*`]);
+  const youtube = ['*://*.youtube.com/*', '*://*.youtube-nocookie.com/*'];
+  await chrome.scripting.registerContentScripts([
+    {
+      id: 'wb-runner', js: ['runner.js'], world: 'MAIN', runAt: 'document_start',
+      matches: ['http://*/*', 'https://*/*'], excludeMatches: exclude(paused)
+    },
+    {
+      id: 'wb-youtube', js: ['youtube.js'], world: 'MAIN', runAt: 'document_start', allFrames: true,
+      matches: youtube, excludeMatches: exclude(paused)
     }
-
-    const match = line.match(domainPattern);
-    if (match) {
-      const domain = normalizeHost(match[1]);
-      if (domain) blockDomains.add(domain);
-    }
-  }
-
-  // Exceptions are kept ahead of blocks and receive a higher priority.
-  // The parser deliberately handles only exact domain rules; unsupported ABP
-  // syntax remains covered by the compiled static rulesets.
-  const candidates = [
-    ...[...allowDomains].sort().map((domain) => ({ domain, action: 'allow', priority: 2 })),
-    ...[...blockDomains].filter((domain) => !allowDomains.has(domain)).sort().map((domain) => ({ domain, action: 'block', priority: 1 }))
-  ].slice(0, LIVE_RULE_MAX_ID);
-
-  const used = new Set();
-  return candidates.map((item) => ({
-    id: stableRuleId(`${item.action}:${item.domain}`, used),
-    priority: item.priority,
-    action: { type: item.action },
-    condition: { urlFilter: `||${item.domain}^` }
-  }));
+  ]);
 }
 
-function sameRule(a, b) {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
-async function applyLiveRules(rules, enabled) {
+async function applyWhitelist(domains) {
+  const clean = [...new Set(domains.map(normalizeHost).filter(Boolean))].slice(0, MAX_PAUSED_SITES);
   const current = await chrome.declarativeNetRequest.getDynamicRules();
-  const currentLive = current.filter((rule) => rule.id >= LIVE_RULE_MIN_ID && rule.id <= LIVE_RULE_MAX_ID);
-  const desired = enabled ? rules : [];
-  const desiredById = new Map(desired.map((rule) => [rule.id, rule]));
-  const currentById = new Map(currentLive.map((rule) => [rule.id, rule]));
-
-  const removeRuleIds = [];
-  const addRules = [];
-
-  for (const currentRule of currentLive) {
-    const nextRule = desiredById.get(currentRule.id);
-    if (!nextRule || !sameRule(currentRule, nextRule)) removeRuleIds.push(currentRule.id);
-  }
-
-  for (const nextRule of desired) {
-    const currentRule = currentById.get(nextRule.id);
-    if (!currentRule || !sameRule(currentRule, nextRule)) addRules.push(nextRule);
-  }
-
-  if (removeRuleIds.length || addRules.length) {
-    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
-  }
-}
-
-async function applyWhitelistRules(domains) {
-  const normalized = [...new Set(domains.map(normalizeHost).filter(Boolean))].slice(0, MAX_WHITELISTED_SITES);
-  const current = await chrome.declarativeNetRequest.getDynamicRules();
-  const currentWhitelist = current.filter((rule) => rule.id >= WHITELIST_RULE_MIN_ID && rule.id < WHITELIST_RULE_MIN_ID + MAX_WHITELISTED_SITES);
-  const removeRuleIds = currentWhitelist.map((rule) => rule.id);
-  const addRules = normalized.map((domain, index) => ({
-    id: WHITELIST_RULE_MIN_ID + index,
+  const removeRuleIds = current
+    .filter((r) => r.id >= WHITELIST_ID_BASE && r.id < WHITELIST_ID_BASE + MAX_PAUSED_SITES)
+    .map((r) => r.id);
+  const addRules = clean.map((domain, i) => ({
+    id: WHITELIST_ID_BASE + i,
     priority: 1_000_000,
     action: { type: 'allowAllRequests' },
+    condition: { requestDomains: [domain], resourceTypes: ['main_frame', 'sub_frame'] }
+  }));
+  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+  return clean;
+}
+
+function parseDomainRules(text) {
+  const block = new Map();
+  const allow = new Set();
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line[0] === '!' || line[0] === '[') continue;
+    const m = /^(@@)?\|\|([a-z0-9][a-z0-9.-]*[a-z0-9])\^(\$(?:third-party|3p))?$/i.exec(line);
+    if (!m) continue;
+    const domain = normalizeHost(m[2]);
+    if (!domain) continue;
+    if (m[1]) allow.add(domain);
+    else if (!block.has(domain)) block.set(domain, Boolean(m[3]));
+  }
+  return { block, allow };
+}
+
+async function fetchList(urls) {
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(45_000) });
+      if (!res.ok) continue;
+      const text = await res.text();
+      if (text.length > 500 && text.length < 20 * 1024 * 1024) return text;
+    } catch { /* try the next mirror */ }
+  }
+  return null;
+}
+
+async function refreshLive() {
+  const settings = await getSettings();
+  if (!settings.enabled) return false;
+
+  const texts = (await Promise.all(LIVE_LISTS.map(fetchList))).filter(Boolean);
+  if (!texts.length) return false;
+
+  const block = new Map();
+  const allow = new Set();
+  for (const text of texts) {
+    const parsed = parseDomainRules(text);
+    for (const [d, third] of parsed.block) block.set(d, block.get(d) && third);
+    for (const d of parsed.allow) allow.add(d);
+  }
+
+  const domains = [...block.keys()].filter((d) => !allow.has(d)).sort().slice(0, MAX_LIVE_RULES);
+  if (!domains.length) return false;
+
+  const addRules = domains.map((domain, i) => ({
+    id: LIVE_ID_BASE + i,
+    priority: 1,
+    action: { type: 'block' },
     condition: {
       requestDomains: [domain],
-      resourceTypes: ['main_frame']
+      ...(block.get(domain) ? { domainType: 'thirdParty' } : {}),
+      resourceTypes: ['script', 'image', 'xmlhttprequest', 'sub_frame', 'ping', 'media', 'font', 'stylesheet', 'other']
     }
   }));
 
-  if (removeRuleIds.length || addRules.length) {
-    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
-  }
-  return normalized;
-}
-
-async function refreshLightweightRules() {
-  const initialState = await readSettings();
-  if (!initialState.enabled) return false;
-
-  const errors = [];
-  let filterText = null;
-
-  for (const url of LIVE_LIST_URLS) {
-    try {
-      const response = await fetch(url, {
-        cache: 'no-store',
-        headers: { Accept: 'text/plain' },
-        signal: AbortSignal.timeout(45_000)
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const candidate = await response.text();
-      if (candidate.length < 500 || candidate.length > 15 * 1024 * 1024) {
-        throw new Error('Unexpected filter-list size');
-      }
-      filterText = candidate;
-      break;
-    } catch (error) {
-      errors.push(`${url}: ${error.message}`);
-    }
-  }
-
-  if (filterText === null) {
-    console.warn('[WeBlock] Live list refresh failed; keeping the last good rules.', errors.join(' | '));
-    return false;
-  }
-
-  const rules = parseLightweightRules(filterText);
-  if (!rules.length) {
-    console.warn('[WeBlock] Live list had no supported domain rules; keeping the last good rules.');
-    return false;
-  }
-
-  const state = await readSettings();
-  await chrome.storage.local.set({ liveRules: rules, liveRulesUpdatedAt: Date.now() });
-  await applyLiveRules(rules, state.enabled);
-  console.info(`[WeBlock] Refreshed ${rules.length} lightweight rules.`);
+  const current = await chrome.declarativeNetRequest.getDynamicRules();
+  const removeRuleIds = current.filter((r) => r.id >= LIVE_ID_BASE).map((r) => r.id);
+  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+  await chrome.storage.local.set({ liveRulesUpdatedAt: Date.now() });
   return true;
 }
 
-async function syncAllRules() {
-  const state = await readSettings();
-  await applyStaticRulesets(Boolean(state.enabled));
-  await applyLiveRules(Array.isArray(state.liveRules) ? state.liveRules : [], Boolean(state.enabled));
-  const normalized = await applyWhitelistRules(Array.isArray(state.whitelistDomains) ? state.whitelistDomains : []);
-  if (normalized.length !== (state.whitelistDomains || []).length) {
-    await chrome.storage.local.set({ whitelistDomains: normalized });
-  }
+async function clearLive() {
+  const current = await chrome.declarativeNetRequest.getDynamicRules();
+  const removeRuleIds = current.filter((r) => r.id >= LIVE_ID_BASE).map((r) => r.id);
+  if (removeRuleIds.length) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds });
 }
 
-async function setEnabled(enabled) {
-  const next = Boolean(enabled);
-  await chrome.storage.local.set({ enabled: next });
-  await applyStaticRulesets(next);
-  const state = await readSettings();
-  await applyLiveRules(state.liveRules || [], next);
-  if (next && Date.now() - Number(state.liveRulesUpdatedAt || 0) > 23 * 60 * 60 * 1_000) {
-    refreshLightweightRules().catch((error) => console.warn('[WeBlock] Live refresh after enabling failed:', error));
-  }
-  return next;
-}
+// ---- state changes --------------------------------------------------------
 
-async function setSiteWhitelist(host, shouldWhitelist) {
-  const domain = normalizeHost(host);
-  if (!domain) throw new Error('This page does not have a supported website address.');
-  const state = await readSettings();
-  let domains = Array.isArray(state.whitelistDomains) ? state.whitelistDomains.map(normalizeHost).filter(Boolean) : [];
-
-  if (shouldWhitelist) {
-    if (!domains.some((item) => hostMatches(domain, item))) domains = [...new Set([...domains, domain])];
+async function setEnabled(on) {
+  await chrome.storage.local.set({ enabled: on });
+  await syncRulesets(on);
+  await syncScripts(on, (await getSettings()).whitelistDomains);
+  if (on) {
+    const { liveRulesUpdatedAt } = await getSettings();
+    if (Date.now() - liveRulesUpdatedAt > REFRESH_EVERY_MS) refreshLive().catch(() => {});
   } else {
-    // Remove any stored parent-domain entry that currently pauses this host,
-    // not just an exact subdomain match.
-    domains = domains.filter((item) => !hostMatches(domain, item));
+    await clearLive();
+    await chrome.storage.local.set({ liveRulesUpdatedAt: 0 });
   }
-
-  if (domains.length > MAX_WHITELISTED_SITES) {
-    throw new Error(`WeBlock supports up to ${MAX_WHITELISTED_SITES.toLocaleString()} paused sites.`);
-  }
-
-  const normalized = await applyWhitelistRules(domains);
-  await chrome.storage.local.set({ whitelistDomains: normalized });
-  return normalized;
+  return on;
 }
 
-async function readCounterState(tabId) {
-  const [local, session] = await Promise.all([
-    chrome.storage.local.get({ totalBlocked: 0 }),
-    chrome.storage.session.get({ tabBlocked: {} })
-  ]);
-  const tabBlocked = session.tabBlocked || {};
-  return {
-    totalBlocked: Number(local.totalBlocked) || 0,
-    tabBlocked: Number(tabBlocked[String(tabId)] || 0),
-    counterAvailable: Boolean(chrome.declarativeNetRequest.onRuleMatchedDebug)
-  };
+async function setPaused(host, paused) {
+  const domain = normalizeHost(host);
+  if (!domain) throw new Error('This page has no website address WeBlock can pause.');
+  const { whitelistDomains } = await getSettings();
+  let list = whitelistDomains.map(normalizeHost).filter(Boolean);
+  if (paused) {
+    if (!list.some((d) => hostMatches(domain, d))) list.push(domain);
+  } else {
+    list = list.filter((d) => !hostMatches(domain, d));
+  }
+  if (list.length > MAX_PAUSED_SITES) throw new Error(`WeBlock can pause up to ${MAX_PAUSED_SITES} sites.`);
+  const saved = await applyWhitelist(list);
+  await chrome.storage.local.set({ whitelistDomains: saved });
+  await syncScripts((await getSettings()).enabled, saved);
+  return saved;
 }
 
-chrome.runtime.onInstalled.addListener(async () => {
+async function addCustom(host, selector) {
+  const domain = normalizeHost(host);
+  if (!domain || !safeSelector(selector)) throw new Error('That element could not be saved.');
+  const { customCss } = await getSettings();
+  const list = customCss[domain] || [];
+  if (!list.includes(selector)) list.push(selector);
+  customCss[domain] = list.slice(-200);
+  await chrome.storage.local.set({ customCss });
+}
+
+async function clearCustom(host) {
+  const domain = normalizeHost(host);
+  const { customCss } = await getSettings();
+  delete customCss[domain];
+  await chrome.storage.local.set({ customCss });
+}
+
+async function matchedCount(tabId) {
   try {
-    await ensureDefaults();
-    await syncAllRules();
-    chrome.alarms.create(LIVE_REFRESH_ALARM, { periodInMinutes: 1_440 });
-    await refreshLightweightRules();
-  } catch (error) {
-    console.error('[WeBlock] Installation setup failed:', error);
+    const { rulesMatchedInfo } = await chrome.declarativeNetRequest.getMatchedRules({ tabId });
+    return rulesMatchedInfo.length;
+  } catch {
+    return null;
   }
-});
+}
 
-chrome.runtime.onStartup.addListener(async () => {
-  try {
-    await ensureDefaults();
-    await syncAllRules();
-    chrome.alarms.create(LIVE_REFRESH_ALARM, { periodInMinutes: 1_440 });
-    const state = await readSettings();
-    if (Date.now() - Number(state.liveRulesUpdatedAt || 0) > 23 * 60 * 60 * 1_000) {
-      await refreshLightweightRules();
-    }
-  } catch (error) {
-    console.error('[WeBlock] Startup sync failed:', error);
+// ---- messages -------------------------------------------------------------
+
+const handlers = {
+  async 'get-state'(msg) {
+    const host = normalizeHost(msg.host);
+    const settings = await getSettings();
+    return {
+      enabled: settings.enabled,
+      host,
+      paused: host ? isPaused(host, settings) : false,
+      custom: host ? (settings.customCss[host] || []).length : 0,
+      blocked: Number.isInteger(msg.tabId) ? await matchedCount(msg.tabId) : null,
+      updatedAt: settings.liveRulesUpdatedAt,
+      rulesets: (await chrome.declarativeNetRequest.getEnabledRulesets()).length,
+      rules: await enabledRuleTotal()
+    };
+  },
+  async 'set-enabled'(msg) { return { enabled: await setEnabled(Boolean(msg.enabled)) }; },
+  async 'set-paused'(msg) { await setPaused(msg.host, Boolean(msg.paused)); return {}; },
+  async 'refresh-now'() { return { ok: await refreshLive() }; },
+  async 'start-picker'(msg) {
+    await chrome.scripting.executeScript({ target: { tabId: msg.tabId }, files: ['picker.js'] });
+    return {};
+  },
+  async 'add-custom'(msg, sender) {
+    let host = null;
+    try { host = new URL(sender.tab?.url || '').hostname; } catch { /* handled below */ }
+    await addCustom(host, msg.selector);
+    return {};
+  },
+  async 'clear-custom'(msg) { await clearCustom(msg.host); return {}; },
+  async 'page-config'(msg, sender) {
+    let host = null;
+    try { host = normalizeHost(new URL(sender.url || '').hostname); } catch { /* ignore */ }
+    if (!host) return { active: false };
+    const settings = await getSettings();
+    if (!settings.enabled || isPaused(host, settings)) return { active: false };
+    const data = await loadCosmetic();
+    const procedural = collect(data.procedural, host)
+      .filter((e) => !(e[2] && e[2].some((d) => hostMatches(host, d))))
+      .map((e) => [e[0], e[1]]);
+    return { active: true, procedural };
   }
-});
+};
 
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name !== LIVE_REFRESH_ALARM) return;
-  refreshLightweightRules().catch((error) => console.warn('[WeBlock] Scheduled refresh failed:', error));
-});
+async function enabledRuleTotal() {
+  const sizes = await rulesetSizes();
+  const resources = chrome.runtime.getManifest().declarative_net_request?.rule_resources || [];
+  const on = new Set(await chrome.declarativeNetRequest.getEnabledRulesets());
+  return resources.reduce((sum, r, i) => sum + (on.has(r.id) ? sizes[i] || 0 : 0), 0);
+}
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  (async () => {
-    if (!message || typeof message.type !== 'string') throw new Error('Invalid request.');
-
-    if (message.type === 'get-state') {
-      const host = normalizeHost(message.host);
-      const state = await readSettings();
-      const counts = await readCounterState(Number(message.tabId));
-      return {
-        enabled: Boolean(state.enabled),
-        whitelisted: host ? (state.whitelistDomains || []).some((domain) => hostMatches(host, domain)) : false,
-        host,
-        whitelistDomains: state.whitelistDomains || [],
-        liveRulesUpdatedAt: state.liveRulesUpdatedAt || 0,
-        ...counts
-      };
-    }
-
-    if (message.type === 'set-enabled') {
-      return { enabled: await setEnabled(message.enabled) };
-    }
-
-    if (message.type === 'set-whitelist') {
-      const domains = await setSiteWhitelist(message.host, Boolean(message.whitelisted));
-      return { whitelistDomains: domains, whitelisted: domains.includes(normalizeHost(message.host)) };
-    }
-
-    throw new Error('Unknown request.');
-  })().then(sendResponse).catch((error) => sendResponse({ error: error.message || 'WeBlock could not complete that action.' }));
+chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+  if (sender.id !== chrome.runtime.id || !msg || typeof msg.type !== 'string' || !handlers[msg.type]) return false;
+  handlers[msg.type](msg, sender)
+    .then(respond)
+    .catch((err) => respond({ error: err.message || 'Something went wrong.' }));
   return true;
 });
 
-if (chrome.declarativeNetRequest.onRuleMatchedDebug) {
-  chrome.declarativeNetRequest.onRuleMatchedDebug.addListener((info) => {
-    if (info?.rule?.action?.type !== 'block') return;
-    const tabId = info.request?.tabId;
-    if (!Number.isInteger(tabId) || tabId < 0) return;
+// ---- lifecycle ------------------------------------------------------------
 
-    counterWriteQueue = counterWriteQueue.then(async () => {
-      // Read the persisted total for every increment because MV3 service workers
-      // can be suspended and restarted between blocked requests.
-      const [local, session] = await Promise.all([
-        chrome.storage.local.get({ totalBlocked: 0 }),
-        chrome.storage.session.get({ tabBlocked: {} })
-      ]);
-      const nextTotal = (Number(local.totalBlocked) || 0) + 1;
-      const tabBlocked = session.tabBlocked || {};
-      tabBlocked[String(tabId)] = (Number(tabBlocked[String(tabId)]) || 0) + 1;
-      totalBlocked = nextTotal;
-      await Promise.all([
-        chrome.storage.local.set({ totalBlocked: nextTotal }),
-        chrome.storage.session.set({ tabBlocked })
-      ]);
-      await chrome.action.setBadgeBackgroundColor({ color: '#a8e66b', tabId });
-      await chrome.action.setBadgeText({ text: String(tabBlocked[String(tabId)]), tabId });
-    }).catch((error) => console.warn('[WeBlock] Counter update failed:', error));
-  });
+async function boot(installed) {
+  const stored = await chrome.storage.local.get(Object.keys(DEFAULTS));
+  const missing = {};
+  for (const [k, v] of Object.entries(DEFAULTS)) if (stored[k] === undefined) missing[k] = v;
+  if (Object.keys(missing).length) await chrome.storage.local.set(missing);
+
+  const settings = await getSettings();
+  await chrome.declarativeNetRequest.setExtensionActionOptions({ displayActionCountAsBadgeText: true }).catch(() => {});
+  await syncRulesets(settings.enabled);
+  await applyWhitelist(settings.whitelistDomains);
+  await syncScripts(settings.enabled, settings.whitelistDomains);
+  chrome.alarms.create(REFRESH_ALARM, { periodInMinutes: 24 * 60 });
+  if (settings.enabled && (installed || Date.now() - settings.liveRulesUpdatedAt > REFRESH_EVERY_MS)) {
+    await refreshLive().catch((e) => console.warn('[WeBlock] list refresh failed', e));
+  }
 }
 
-chrome.tabs.onRemoved.addListener(async (tabId) => {
-  const session = await chrome.storage.session.get({ tabBlocked: {} });
-  const tabBlocked = session.tabBlocked || {};
-  delete tabBlocked[String(tabId)];
-  await chrome.storage.session.set({ tabBlocked });
+chrome.runtime.onInstalled.addListener(() => boot(true).catch((e) => console.error('[WeBlock] setup', e)));
+chrome.runtime.onStartup.addListener(() => boot(false).catch((e) => console.error('[WeBlock] startup', e)));
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name === REFRESH_ALARM) refreshLive().catch((e) => console.warn('[WeBlock] list refresh failed', e));
 });
-
-ensureDefaults().catch((error) => console.error('[WeBlock] Could not initialize settings:', error));

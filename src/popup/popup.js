@@ -1,127 +1,79 @@
 'use strict';
 
-const elements = {
-  powerToggle: document.getElementById('power-toggle'),
-  powerDescription: document.getElementById('power-description'),
-  siteHost: document.getElementById('site-host'),
-  siteToggle: document.getElementById('site-toggle'),
-  pageCount: document.getElementById('page-count'),
-  totalCount: document.getElementById('total-count'),
-  counterNote: document.getElementById('counter-note'),
-  statusDot: document.getElementById('status-dot'),
-  statusText: document.getElementById('status-text'),
-  updatedText: document.getElementById('updated-text'),
-  errorMessage: document.getElementById('error-message')
-};
+const $ = (id) => document.getElementById(id);
+let tab = null;
+let host = null;
+let state = null;
 
-let currentTabId = null;
-let currentHost = null;
-let currentState = null;
-let busy = false;
-
-function setError(message = '') {
-  elements.errorMessage.textContent = message;
-  elements.errorMessage.hidden = !message;
+function send(message) {
+  return chrome.runtime.sendMessage(message).then((reply) => {
+    if (!reply || reply.error) throw new Error(reply?.error || 'No answer from the extension.');
+    return reply;
+  });
 }
 
-function formatNumber(value) {
-  return new Intl.NumberFormat().format(Number(value) || 0);
+function showError(text) {
+  $('error').textContent = text || '';
+  $('error').hidden = !text;
 }
 
-function formatUpdatedAt(timestamp) {
-  if (!timestamp) return 'Filter sync pending';
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) return 'Filter sync pending';
-  return `Synced ${date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+function draw() {
+  const on = state.enabled;
+  $('power').setAttribute('aria-checked', String(on));
+  $('host').textContent = host || 'This page can’t be filtered';
+
+  const n = state.blocked;
+  $('count').textContent = n === null ? '–' : n.toLocaleString();
+  $('count-label').textContent = !on ? 'blocking is off' : n === null ? 'counts unavailable here' : 'blocked on this page';
+
+  $('pause').disabled = !host || !on;
+  $('pause').textContent = state.paused ? 'Resume on this site' : 'Pause on this site';
+  $('pick').disabled = !host || !on || state.paused;
+
+  $('reset').hidden = !state.custom;
+  $('reset').textContent = `Show ${state.custom} hidden element${state.custom === 1 ? '' : 's'} again`;
+
+  const when = state.updatedAt ? new Date(state.updatedAt).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'not yet';
+  $('rules').textContent = `${state.rules.toLocaleString()} rules · updated ${when}`;
 }
 
-function render(state) {
-  currentState = state;
-  const enabled = Boolean(state.enabled);
-  elements.powerToggle.setAttribute('aria-checked', String(enabled));
-  elements.powerDescription.textContent = enabled
-    ? 'WeBlock is protecting this browser.'
-    : 'Ad and tracker blocking is paused.';
-
-  elements.statusDot.classList.toggle('off', !enabled);
-  elements.statusText.textContent = enabled ? 'Protection is on' : 'Protection is off';
-
-  elements.siteHost.textContent = currentHost || 'This tab cannot be filtered';
-  elements.siteToggle.disabled = !currentHost || busy;
-  elements.siteToggle.textContent = state.whitelisted ? 'Resume' : 'Pause';
-  elements.siteToggle.setAttribute('aria-pressed', String(Boolean(state.whitelisted)));
-
-  elements.pageCount.textContent = state.counterAvailable ? formatNumber(state.tabBlocked) : '—';
-  elements.totalCount.textContent = state.counterAvailable ? formatNumber(state.totalBlocked) : '—';
-  elements.counterNote.textContent = state.counterAvailable
-    ? 'Live blocked-request counters for this unpacked build.'
-    : 'Exact request counters are only exposed by Chrome in unpacked developer builds.';
-  elements.updatedText.textContent = formatUpdatedAt(state.liveRulesUpdatedAt);
-}
-
-async function send(message) {
-  const response = await chrome.runtime.sendMessage(message);
-  if (!response || response.error) throw new Error(response?.error || 'WeBlock did not respond.');
-  return response;
-}
-
-async function refresh() {
-  const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  const tab = tabs[0];
-  currentTabId = Number.isInteger(tab?.id) ? tab.id : null;
-  currentHost = null;
-
+async function load() {
+  [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  host = null;
   try {
     const url = new URL(tab?.url || '');
-    if (url.protocol === 'http:' || url.protocol === 'https:') currentHost = url.hostname.toLowerCase();
-  } catch {
-    currentHost = null;
-  }
-
-  const state = await send({
-    type: 'get-state',
-    host: currentHost,
-    tabId: currentTabId
-  });
-  render(state);
+    if (url.protocol === 'http:' || url.protocol === 'https:') host = url.hostname;
+  } catch { /* not a web page */ }
+  state = await send({ type: 'get-state', host, tabId: tab?.id });
+  host = state.host;
+  draw();
 }
 
-async function runAction(action) {
-  if (busy) return;
-  busy = true;
-  elements.powerToggle.disabled = true;
-  elements.siteToggle.disabled = true;
-  setError();
-
+async function act(message, after) {
+  showError();
   try {
-    await action();
-    await refresh();
-  } catch (error) {
-    setError(error.message || 'Something went wrong.');
-  } finally {
-    busy = false;
-    elements.powerToggle.disabled = false;
-    elements.siteToggle.disabled = !currentHost;
-    if (currentState) render(currentState);
+    await send(message);
+    if (after) after();
+    await load();
+  } catch (err) {
+    showError(err.message);
   }
 }
 
-elements.powerToggle.addEventListener('click', () => {
-  if (!currentState) return;
-  runAction(() => send({ type: 'set-enabled', enabled: !currentState.enabled }));
-});
+$('power').onclick = () => act({ type: 'set-enabled', enabled: !state.enabled });
+$('pause').onclick = () => act({ type: 'set-paused', host, paused: !state.paused }, () => chrome.tabs.reload(tab.id));
+$('pick').onclick = () => act({ type: 'start-picker', tabId: tab.id }, () => window.close());
+$('reset').onclick = () => act({ type: 'clear-custom', host }, () => chrome.tabs.reload(tab.id));
+$('refresh').onclick = async () => {
+  $('refresh').textContent = 'Updating…';
+  try {
+    const { ok } = await send({ type: 'refresh-now' });
+    if (!ok) showError('Couldn’t download the lists. Try again later.');
+    await load();
+  } catch (err) {
+    showError(err.message);
+  }
+  $('refresh').textContent = 'Update lists';
+};
 
-elements.siteToggle.addEventListener('click', () => {
-  if (!currentHost || !currentState) return;
-  runAction(() => send({
-    type: 'set-whitelist',
-    host: currentHost,
-    whitelisted: !currentState.whitelisted
-  }));
-});
-
-refresh().catch((error) => {
-  elements.statusDot.classList.add('off');
-  elements.statusText.textContent = 'Could not load status';
-  setError(error.message || 'Open a normal website and try again.');
-});
+load().catch((err) => showError(err.message));

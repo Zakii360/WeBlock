@@ -1,8 +1,8 @@
 {
   "name": "weblock",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "A zero-backend Manifest V3 ad and tracker blocker for Chrome, built from maintained filter lists.",
+  "description": "A Manifest V3 ad, tracker and annoyance blocker for Chrome, built from public filter lists plus its own rules.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -11,6 +11,7 @@
     "fetch:lists": "node scripts/fetch-lists.js",
     "build": "node scripts/build-rules.js",
     "validate": "node scripts/validate-build.js",
+    "test": "node --test test/*.test.js",
     "build:all": "npm run fetch:lists && npm run build && npm run validate"
   },
   "dependencies": {

@@ -1,10 +1,53 @@
 # WeBlock
-Opensource adblocker for YouTube and targets Google Vignette and more annoying popups that pollute the internet!
 
-I've recently gotten into adblocking while integrating things like `ublock` and `EasyList` into a browser I'm making and thought of the idea to do something totally original that the entire world **totally** didn't think of doing! Making an Adblocker!
+A Chrome (Manifest V3) extension that blocks ads, trackers and page annoyances, with extra work on YouTube ads and Google's full-screen "vignette" ads. Open source, no accounts, nothing leaves your browser.
 
-My main goals for this were to block Google Vignette and YouTube ads since those are the most annoying but then I realized we can also block other popups as a bonus using public filter lists and an actions workflow. Another option I proposed was using `Consent-O-Matic`'s amazing development and integrate that as a "default-off" feature in WeBlock. 
-I named it WeBlock because like it's opensource and everyone who contributes is technically blocking ads..............
+## What it does
 
-more gameplan and stuff:
-later
+- **Network blocking.** Roughly 30,000 rules are always on; Chrome lets extensions share a larger pool, so WeBlock switches on the rest of its ~100,000+ rules when there's room. Sources: EasyList, EasyPrivacy, uBlock Origin filters / privacy / badware, AdGuard Tracking Protection, Peter Lowe's list, and `filter-lists/weblock.txt` (our own).
+- **Tracker parameters.** `utm_*`, `fbclid`, `gclid` and friends are stripped from every request.
+- **Page cleanup.** Ad containers, cookie banners and "sponsored" blocks are hidden with CSS from the same lists. Rules for a site are only injected on that site.
+- **Procedural filters.** `:has-text()`, `:upward()` and `:remove()` from uBO lists are handled in `content.js`.
+- **Scriptlets.** `set-constant`, `json-prune`, `abort-on-property-read/write`, `abort-current-script`, `no-fetch-if`, `no-setTimeout/Interval-if`, `addEventListener-defuser`, `window.open-defuser`, `remove-attr`, `remove-class`. They run before the page's own scripts.
+- **YouTube.** `youtube.js` strips ad data from player and feed responses, then skips or fast-forwards any ad that still plays, and removes the "ad blockers not allowed" wall.
+- **Google vignette.** Strips the `#google_vignette` hash and hides the overlay.
+- **Element picker.** "Hide an element" in the popup; picks are saved per site.
+- **Pause per site / master switch.**
+- **Daily list refresh.** Domain-level rules are re-downloaded every day without waiting for a new release. A GitHub Action also refreshes the stored lists daily and rebuilds the extension.
+
+## Limits you should know about
+
+- Chrome's Manifest V3 caps what an extension can do compared with uBlock Origin on MV2. WeBlock gets close, not identical.
+- YouTube changes how it serves ads regularly. When ads come back, `src/youtube.js` is the place to look. Ads stitched into the video stream server-side can only be skipped, not removed.
+- The toolbar badge counts requests blocked on the current page. Chrome only exposes exact counters to unpacked extensions, so the popup number can be missing in installed builds.
+- Scriptlets and YouTube handling run on the top-level page only, not inside iframes.
+
+## Build
+
+Needs Node 20+.
+
+```
+npm install
+npm run build:all    # download lists, compile, validate
+npm test
+```
+
+Load `dist/` from `chrome://extensions` with Developer mode on. A prebuilt zip is attached to the "latest-build" release.
+
+## Adding your own rules
+
+Put ABP/uBO-style filters in `filter-lists/weblock.txt` and rebuild. To add a whole list, add an entry to `scripts/lib/sources.js`.
+
+## Layout
+
+```
+src/background.js      rule sync, CSS injection, messaging
+src/content.js         procedural filters, vignette hash
+src/scriptlets.js      page-world helpers (bundled into runner.js)
+src/youtube.js         YouTube handling
+src/picker.js          element picker
+scripts/               list download and build
+filter-lists/          downloaded lists + weblock.txt
+```
+
+MIT licensed. Filter lists belong to their maintainers and keep their own licences.

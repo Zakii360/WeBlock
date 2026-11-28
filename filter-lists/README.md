@@ -1,15 +1,15 @@
 # Filter lists
 
-The `fetch-lists` workflow downloads the upstream lists into this directory. The generated copies are committed so builds are reproducible and do not depend on network access during the conversion step.
+`weblock.txt` is ours and is edited by hand. Everything else is downloaded by `scripts/fetch-lists.js` (daily, by the *Update filter lists* workflow) and committed so builds don't depend on the network at compile time. The list of sources is in `scripts/lib/sources.js`.
 
-Sources currently configured:
+Ads and annoyances
+- EasyList, <https://easylist.to/>
+- uBlock Origin: filters, annoyances (other, cookie notices), quick-fixes, unbreak, <https://github.com/uBlockOrigin/uAssets>
 
-- EasyList — advertising filters: <https://easylist.to/>
-- EasyPrivacy — tracking and analytics filters: <https://easylist.to/>
-- uBlock Origin filters — general network and cosmetic filters: <https://github.com/uBlockOrigin/uAssets>
-- uBlock Origin Other Annoyances — nuisance and cosmetic filters: <https://github.com/uBlockOrigin/uAssets>
-- uBlock Origin Cookie Notices — cookie notice filters: <https://github.com/uBlockOrigin/uAssets>
-- uBlock Origin Quick Fixes — targeted compatibility fixes: <https://github.com/uBlockOrigin/uAssets>
-- uBlock Origin Unbreak — site-compatibility exceptions: <https://github.com/uBlockOrigin/uAssets>
+Trackers and malware
+- EasyPrivacy, <https://easylist.to/>
+- uBlock Origin privacy and badware
+- AdGuard Tracking Protection and URL Tracking
+- Peter Lowe's ad and tracking server list, <https://pgl.yoyo.org/adservers/>
 
-These lists are maintained by their respective communities and are not authored by WeBlock. Their contents and licensing terms remain with their upstream maintainers. Review the upstream project licenses before redistributing modified list content. WeBlock's own source code is licensed separately under the repository license.
+Lists marked optional in `sources.js` are skipped if they can't be downloaded. The lists are maintained by their communities; check each project's licence before redistributing modified copies.

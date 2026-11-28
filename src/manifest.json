@@ -2,15 +2,18 @@
   "manifest_version": 3,
   "name": "WeBlock",
   "short_name": "WeBlock",
-  "version": "1.0.0",
-  "description": "Blocks ads, trackers, and common page annoyances with locally stored filter rules.",
+  "version": "2.0.0",
+  "description": "Blocks ads, trackers and page annoyances, including YouTube ads, using filter lists that update every day.",
   "minimum_chrome_version": "121",
   "permissions": [
     "declarativeNetRequest",
     "declarativeNetRequestFeedback",
     "storage",
     "alarms",
-    "activeTab"
+    "scripting",
+    "webNavigation",
+    "activeTab",
+    "tabs"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -34,22 +37,14 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["cosmetic-data.js", "content.js"],
-      "run_at": "document_start",
-      "all_frames": false
-    },
-    {
-      "matches": ["*://*.youtube.com/*"],
-      "js": ["scriptlets.js"],
-      "run_at": "document_start",
-      "world": "MAIN"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": ["cosmetic.css"],
-      "matches": ["<all_urls>"]
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start"
     }
   ],
   "declarative_net_request": {

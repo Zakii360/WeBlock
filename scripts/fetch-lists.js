@@ -8,62 +8,13 @@ const OUTPUT_DIR = path.join(ROOT, 'filter-lists');
 const MAX_BYTES = 15 * 1024 * 1024;
 const TIMEOUT_MS = 60_000;
 
-const SOURCES = [
-  {
-    file: 'easylist.txt',
-    urls: [
-      'https://easylist-downloads.adblockplus.org/easylist.txt',
-      'https://easylist.to/easylist/easylist.txt'
-    ]
-  },
-  {
-    file: 'easyprivacy.txt',
-    urls: [
-      'https://easylist-downloads.adblockplus.org/easyprivacy.txt',
-      'https://easylist.to/easylist/easyprivacy.txt'
-    ]
-  },
-  {
-    file: 'ubo-filters.txt',
-    urls: [
-      'https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt',
-      'https://cdn.jsdelivr.net/gh/uBlockOrigin/uAssets@master/filters/filters.txt'
-    ]
-  },
-  {
-    file: 'ubo-annoyances-others.txt',
-    urls: [
-      'https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/annoyances-others.txt',
-      'https://cdn.jsdelivr.net/gh/uBlockOrigin/uAssets@master/filters/annoyances-others.txt'
-    ]
-  },
-  {
-    file: 'ubo-annoyances-cookies.txt',
-    urls: [
-      'https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/annoyances-cookies.txt',
-      'https://cdn.jsdelivr.net/gh/uBlockOrigin/uAssets@master/filters/annoyances-cookies.txt'
-    ]
-  },
-  {
-    file: 'ubo-quick-fixes.txt',
-    urls: [
-      'https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt',
-      'https://cdn.jsdelivr.net/gh/uBlockOrigin/uAssets@master/filters/quick-fixes.txt'
-    ]
-  },
-  {
-    file: 'ubo-unbreak.txt',
-    urls: [
-      'https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/unbreak.txt',
-      'https://cdn.jsdelivr.net/gh/uBlockOrigin/uAssets@master/filters/unbreak.txt'
-    ]
-  }
-];
+const { SOURCES } = require('./lib/sources');
+const REMOTE = SOURCES.filter((source) => !source.local);
 
 async function download(url) {
   const response = await fetch(url, {
     headers: {
-      'User-Agent': 'WeBlock-FilterListBuilder/1.0 (+https://github.com/)',
+      'User-Agent': 'WeBlock-FilterListBuilder/2.0',
       Accept: 'text/plain, */*;q=0.8'
     },
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -122,17 +73,20 @@ async function fetchSource(source) {
 async function main() {
   await fs.mkdir(OUTPUT_DIR, { recursive: true });
 
-  const results = await Promise.allSettled(SOURCES.map(fetchSource));
-  const failures = results.filter((result) => result.status === 'rejected');
+  const results = await Promise.allSettled(REMOTE.map(fetchSource));
+  let hardFailures = 0;
+  results.forEach((result, i) => {
+    if (result.status === 'fulfilled') return;
+    const source = REMOTE[i];
+    console.error(`\n${result.reason.message}`);
+    if (source.optional) console.error(`(${source.file} is optional, carrying on)`);
+    else hardFailures += 1;
+  });
 
-  if (failures.length) {
-    for (const failure of failures) {
-      console.error(`\n${failure.reason.message}`);
-    }
-    throw new Error(`${failures.length} filter list(s) failed to download. Existing files were left untouched for those lists.`);
+  if (hardFailures) {
+    throw new Error(`${hardFailures} required list(s) failed to download. Existing copies were left in place.`);
   }
-
-  console.log(`\nUpdated ${SOURCES.length} filter lists.`);
+  console.log(`\nUpdated ${results.filter((r) => r.status === 'fulfilled').length} of ${REMOTE.length} lists.`);
 }
 
 main().catch((error) => {
