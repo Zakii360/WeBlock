@@ -1,8 +1,8 @@
 [Adblock Plus 1.1]
-! Checksum: 7EFOr59VIetwDg6FMeUE2w
-! Version: 202611281232
+! Checksum: /lFQtMDHfcw1N/KMXDjVNA
+! Version: 202611282013
 ! Title: EasyPrivacy
-! Last modified: 28 Nov 2026 12:32 UTC
+! Last modified: 28 Nov 2026 20:13 UTC
 ! Expires: 1 days (update frequency)
 ! Homepage: https://easylist.to/
 ! Licence: https://easylist.to/pages/licence.html
@@ -53769,6 +53769,7 @@ $csp=child-src 'none'; frame-src *; worker-src 'none',domain=thepiratebay.org|vi
 @@||cdn.deviceinf.com^$domain=etail.market
 @@||cdn.engagement.coremedia.cloud^$domain=flytap.com
 @@||cdn.evgnet.com/beacon/homedepotofcainc/engage/scripts/evergage.min.js$script,domain=homedepot.ca
+@@||cdn.evgnet.com/beacon/pvrltd/pvr_prod/scripts/evergage.min.js$script,domain=inoxmovies.com
 @@||cdn.facil-iti.app/tags/faciliti-tag.min.js$script,domain=apec.fr|kyoto.travel
 @@||cdn.getblueshift.com/blueshift.js$script,domain=rentcafe.com
 @@||cdn.heapanalytics.com^$script,domain=libertymutual.com
