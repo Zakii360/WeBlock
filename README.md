@@ -23,7 +23,7 @@ A Chrome (Manifest V3) extension that blocks ads, trackers and page annoyances, 
 - The buffering nudge is a workaround, not a cure. If YouTube throttles the video download itself on its servers, nothing in the browser can undo that.
 - Scriptlets and YouTube handling run on the top-level page only, not inside iframes.
 
-## Build
+## Build (intermediate programming knowledge)
 
 Needs Node 20+.
 
@@ -33,7 +33,12 @@ npm run build:all    # download lists, compile, validate
 npm test
 ```
 
-Load `dist/` from `chrome://extensions` with Developer mode on. A prebuilt zip is attached to the "latest-build" release.
+Load `dist/` from `chrome://extensions` with Developer mode on. A prebuilt zip is attached to the "latest-build" release. Instructions for that are below.
+
+## Want an easier build? (minimal programming knowledge)
+
+Open the latest release from the releases page and download the first `.zip` file
+Extract the contents and then head to `chrome://extensions` with Developer mode on and click load unpacked and choose the unzipped folder.
 
 ## Adding your own rules
 
