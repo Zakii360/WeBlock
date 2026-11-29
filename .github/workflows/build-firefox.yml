@@ -1,4 +1,4 @@
-name: Build Firefox AMO package
+name: Build Firefox package
 
 on:
   workflow_dispatch:
@@ -11,21 +11,61 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/build-firefox.yml"
+  workflow_run:
+    workflows: ["Update filter lists"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weblock-firefox-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm install --no-audit --no-fund
-      - run: npm test
-      - run: npm run build:firefox
-      - uses: actions/upload-artifact@v4
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Read extension version
+        id: version
+        shell: bash
+        run: echo "value=$(node -p 'require("./src/manifest.json").version')" >> "$GITHUB_OUTPUT"
+
+      - name: Build Firefox extension ZIP
+        run: npm run build:firefox
+
+      - name: Validate Firefox extension ZIP
+        run: npm run validate:firefox
+
+      # Release assets are direct .zip downloads. Actions artifacts wrap ZIPs
+      # in another ZIP, so the Firefox package is deliberately published here.
+      - name: Publish direct Firefox ZIP download
+        uses: softprops/action-gh-release@v3
         with:
-          name: WeBlock-Firefox-AMO
-          path: WeBlock-Firefox-*.zip
-          if-no-files-found: error
-          retention-days: 30
+          tag_name: weblock-firefox-v${{ steps.version.outputs.value }}
+          name: WeBlock Firefox ${{ steps.version.outputs.value }}
+          body: |
+            Download `WeBlock-Firefox-${{ steps.version.outputs.value }}.zip` from Assets below.
+
+            This is the single extension ZIP for temporary Firefox testing and AMO submission. Do not download the automatically generated "Source code" archives.
+          files: WeBlock-Firefox-${{ steps.version.outputs.value }}.zip
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          make_latest: false
