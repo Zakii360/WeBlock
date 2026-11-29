@@ -12,7 +12,9 @@
     "build": "node scripts/build-rules.js",
     "validate": "node scripts/validate-build.js",
     "test": "node --test test/*.test.js",
-    "build:all": "npm run fetch:lists && npm run build && npm run validate"
+    "build:all": "npm run fetch:lists && npm run build && npm run validate",
+    "build:firefox": "node scripts/build-firefox.js",
+    "validate:firefox": "node scripts/validate-firefox.js"
   },
   "dependencies": {
     "@eyeo/abp2dnr": "1.3.3"
