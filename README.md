@@ -9,7 +9,7 @@ A Chrome (Manifest V3) extension that blocks ads, trackers and page annoyances, 
 - **Page cleanup.** Ad containers, cookie banners and "sponsored" blocks are hidden with CSS from the same lists. Rules for a site are only injected on that site.
 - **Procedural filters.** `:has-text()`, `:upward()` and `:remove()` from uBO lists are handled in `content.js`.
 - **Scriptlets.** `set-constant`, `json-prune`, `abort-on-property-read/write`, `abort-current-script`, `no-fetch-if`, `no-setTimeout/Interval-if`, `addEventListener-defuser`, `window.open-defuser`, `remove-attr`, `remove-class`. They run before the page's own scripts.
-- **YouTube.** `youtube.js` strips ad data from player and feed responses, then skips or fast-forwards any ad that still plays, and removes the "ad blockers not allowed" wall.
+- **YouTube.** `youtube.js` strips ad data from player and feed responses, then skips or fast-forwards any ad that still plays, removes the "ad blockers not allowed" wall, and nudges the player if it sits buffering for a few seconds with no ad showing (YouTube's slowdown for ad-blocker users).
 - **Google vignette.** Strips the `#google_vignette` hash and hides the overlay.
 - **Element picker.** "Hide an element" in the popup; picks are saved per site.
 - **Pause per site / master switch.**
@@ -20,6 +20,7 @@ A Chrome (Manifest V3) extension that blocks ads, trackers and page annoyances, 
 - Chrome's Manifest V3 caps what an extension can do compared with uBlock Origin on MV2. WeBlock gets close, not identical.
 - YouTube changes how it serves ads regularly. When ads come back, `src/youtube.js` is the place to look. Ads stitched into the video stream server-side can only be skipped, not removed.
 - The toolbar badge counts requests blocked on the current page. Chrome only exposes exact counters to unpacked extensions, so the popup number can be missing in installed builds.
+- The buffering nudge is a workaround, not a cure. If YouTube throttles the video download itself on its servers, nothing in the browser can undo that.
 - Scriptlets and YouTube handling run on the top-level page only, not inside iframes.
 
 ## Build

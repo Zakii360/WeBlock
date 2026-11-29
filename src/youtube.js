@@ -12,10 +12,15 @@
   if (window.__weblockYT) return;
   window.__weblockYT = true;
 
-  const AD_KEYS = ['adPlacements', 'playerAds', 'adSlots', 'adBreakHeartbeatParams'];
+  const AD_KEYS = ['adPlacements', 'playerAds', 'adSlots', 'adBreakHeartbeatParams', 'adBreakParams'];
 
   function strip(data) {
     if (!data || typeof data !== 'object') return data;
+    // The watch page's /next and player calls sometimes come back as arrays of responses.
+    if (Array.isArray(data)) {
+      for (const part of data) if (part && typeof part === 'object') strip(part);
+      return data;
+    }
     for (const key of AD_KEYS) if (key in data) delete data[key];
     const player = data.playerResponse;
     if (player && typeof player === 'object') for (const key of AD_KEYS) delete player[key];
@@ -53,7 +58,7 @@
   const nativeParse = JSON.parse;
   JSON.parse = function (text, reviver) {
     const out = nativeParse.call(this, text, reviver);
-    try { if (out && typeof out === 'object' && !Array.isArray(out)) strip(out); } catch { /* keep going */ }
+    try { if (out && typeof out === 'object') strip(out); } catch { /* keep going */ }
     return out;
   };
 
@@ -119,6 +124,33 @@
     document.body?.style.removeProperty('overflow');
   }
 
+  // YouTube slows or stalls playback for people it thinks are blocking ads: the player sits on a
+  // spinner although nothing is wrong with the network. If a video has been buffering for a few
+  // seconds and no ad is showing, ask the player to re-fetch from the current position. This is
+  // limited to a few nudges per video so it can never loop.
+  const STALL_MS = 4000;
+  const MAX_NUDGES = 3;
+  let stallSince = 0;
+  let nudges = 0;
+  let nudgedVideo = '';
+
+  function watchStall(player, video) {
+    const buffering = player.classList.contains('buffering-mode') && !video.paused && video.readyState < 3;
+    const id = player.getVideoData?.().video_id || location.href;
+    if (id !== nudgedVideo) { nudgedVideo = id; nudges = 0; stallSince = 0; }
+    if (!buffering) { stallSince = 0; return; }
+    const now = Date.now();
+    if (!stallSince) { stallSince = now; return; }
+    if (now - stallSince < STALL_MS || nudges >= MAX_NUDGES) return;
+    nudges++;
+    stallSince = now;
+    try {
+      const at = player.getCurrentTime ? player.getCurrentTime() : video.currentTime;
+      if (player.seekTo) player.seekTo(at + 0.05, true);
+      else video.currentTime = at + 0.05;
+    } catch { /* player not ready */ }
+  }
+
   let queued = false;
   function tick() {
     queued = false;
@@ -126,7 +158,7 @@
     const video = player && player.querySelector('video.html5-main-video');
     if (player && video) {
       if (player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting')) onAd(player, video);
-      else afterAd(video);
+      else { afterAd(video); watchStall(player, video); }
     }
     dropEnforcement();
   }
