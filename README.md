@@ -56,7 +56,7 @@ MIT licensed. Filter lists belong to their maintainers and keep their own licenc
 
 ## Firefox / AMO build
 
-The Chrome build is kept unchanged. A separate Firefox build is generated with Firefox's MV3 background-script fallback and Firefox-compatible Declarative Net Request limits. It targets Firefox 140+ and sets the Gecko add-on ID and the built-in no-data-collection declaration.
+The Chrome build is kept unchanged. A separate Firefox build is generated with Firefox's MV3 background-script fallback and Firefox-compatible Declarative Net Request limits. It targets Firefox 140+ and sets a stable GUID Gecko add-on ID and the built-in no-data-collection declaration. Keep that ID unchanged after submitting the add-on to AMO.
 
 Requirements: Node.js 20+ and npm. From this directory run:
 
@@ -66,6 +66,6 @@ npm test
 npm run build:firefox
 ```
 
-The installable AMO archive is written to `WeBlock-Firefox-2.0.0.zip`. The build script also creates `dist-firefox/` for inspection. `npm run validate:firefox` can be run after the build. The Firefox build caps dynamic rules at 5,000 total (4,000 refreshed filter rules plus up to 1,000 paused-site allow rules).
+The installable AMO archive is written to `WeBlock-Firefox-2.0.0.zip`. The build script also creates `dist-firefox/` for inspection. GitHub Actions publishes this ZIP directly as a Firefox Release asset (not as a nested Actions artifact). `npm run validate:firefox` can be run after the build. The Firefox build caps dynamic rules at 5,000 total (4,000 refreshed filter rules plus up to 1,000 paused-site allow rules).
 
 WeBlock still periodically downloads plain-text filter lists from EasyList, AdGuard, and Peter Lowe's list providers. It does not send visited page URLs, page contents, or browsing history to those providers. List downloads and their provider endpoints should be disclosed in the AMO listing/privacy information.

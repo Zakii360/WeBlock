@@ -21,7 +21,7 @@ manifest.background = { scripts: ['background.js'] };
 delete manifest.minimum_chrome_version;
 manifest.browser_specific_settings = {
   gecko: {
-    id: 'weblock@360-search.com',
+    id: '{8eef66e0-3d5f-4d72-8cb7-adf0aaa44879}',
     strict_min_version: '140.0',
     data_collection_permissions: { required: ['none'] }
   }

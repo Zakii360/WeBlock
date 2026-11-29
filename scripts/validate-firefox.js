@@ -9,7 +9,7 @@ function assert(ok, message) { if (!ok) throw new Error(message); }
 assert(manifest.manifest_version === 3, 'Expected Manifest V3');
 assert(manifest.background?.scripts?.includes('background.js'), 'Firefox background scripts missing');
 assert(!manifest.background?.service_worker, 'Firefox package should not use a service worker');
-assert(manifest.browser_specific_settings?.gecko?.id === 'weblock@360-search.com', 'Gecko add-on ID missing');
+assert(manifest.browser_specific_settings?.gecko?.id === '{8eef66e0-3d5f-4d72-8cb7-adf0aaa44879}', 'Gecko add-on ID missing');
 assert(manifest.browser_specific_settings.gecko.strict_min_version === '140.0', 'Expected Firefox 140 minimum');
 assert(JSON.stringify(manifest.browser_specific_settings.gecko.data_collection_permissions) === JSON.stringify({ required: ['none'] }), 'Data collection declaration must say none');
 assert(!(manifest.permissions || []).includes('declarativeNetRequestFeedback'), 'Unneeded feedback permission remains');
