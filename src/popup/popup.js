@@ -76,4 +76,20 @@ $('refresh').onclick = async () => {
   $('refresh').textContent = 'Update lists';
 };
 
+// Firefox leaves website access switched off until the person grants it. Without it the page
+// scripts (cosmetic hiding, YouTube handling) cannot run.
+const ORIGINS = ['<all_urls>'];
+async function checkAccess() {
+  try {
+    if (await chrome.permissions.contains({ origins: ORIGINS })) return;
+  } catch { return; }
+  $('perm').hidden = false;
+}
+$('grant').onclick = async () => {
+  try {
+    if (await chrome.permissions.request({ origins: ORIGINS })) { $('perm').hidden = true; await load(); }
+  } catch { /* declined */ }
+};
+
+checkAccess();
 load().catch((err) => showError(err.message));

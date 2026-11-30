@@ -101,3 +101,5 @@ footer {
   color: var(--muted);
   font-size: 11.5px;
 }
+.perm { margin: 10px 0; padding: 8px 10px; border-radius: 8px; background: #fff4d6; color: #5c4400; font-size: 13px; }
+.perm p { margin: 0 0 6px; }
