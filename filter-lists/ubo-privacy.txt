@@ -3416,19 +3416,16 @@ tiktok.com##+js(set-local-storage-item, /__tea_cache_events_.*/, $remove$)
 /prod/pni/fp.min.js?
 
 ! https://github.com/uBlockOrigin/uAssets/issues/34843
-fcportables.com,filecatchers.com##+js(no-fetch-if, method:POST body:/detect|trigger/)
-fcportables.com,filecatchers.com##+js(no-xhr-if, body:\u)
-fcportables.com,filecatchers.com##+js(no-fetch-if, body:\\u)
-fcportables.com,filecatchers.com##+js(nostif, [native code])
+fcportables.com,filecatchers.com##+js(rmnt, script, "'00000'")
 
 ! https://github.com/uBlockOrigin/uAssets/issues/35405
 ||suikora.com/api/views
 
 ! https://github.com/uBlockOrigin/uAssets/pull/35531
-||9news.com/*/*/*/db/*/*/*/*?v=*-*-*-*-$1p
+||9news.com/*?v=*-*-*-*-$1p,script
 
 ! https://github.com/uBlockOrigin/uAssets/issues/35587
-||kiiitv.com/*/*/*/*/*/*/*?v=*-*-*-*-$1p
+||kiiitv.com/*?v=*-*-*-*-$1p,script
 
 ! https://github.com/uBlockOrigin/uAssets/issues/34743
 ||analytics.aryplus.tv^
