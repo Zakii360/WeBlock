@@ -3,7 +3,7 @@
   <img width="128" height="128" alt="WeBlock logo" src="https://github.com/user-attachments/assets/f59fb291-ece3-4594-a88d-c95acb021d8f" />
 </div>
 
-[![Available on Firefox](https://shields.io)](YOUR_ADDON_URL)
+[![Available on Firefox Add-ons](https://cdn.simpleicons.org/firefoxbrowser)](https://addons.mozilla.org/en-US/firefox/addon/weblockads/)
 
 
 A Chrome (Manifest V3) extension that blocks ads, trackers and page annoyances, with extra work on YouTube ads and Google's full-screen "vignette" ads. Open source, no accounts, nothing leaves your browser.
