@@ -7,17 +7,16 @@
 
 function runScriptlets(list) {
   const win = window;
+  const MAX_PATTERN = 200;
 
   const needle = (text) => {
     if (!text) return () => true;
-    const m = text.match(/^\/(.+)\/([gimsu]*)$/);
-    if (m && m[1].length <= 200) {
-      try {
-        const re = new RegExp(m[1], m[2].replace('g', ''));
-        // Cap the tested string length so a pathological pattern can't cause
-        // catastrophic backtracking against arbitrarily large page content.
-        return (s) => re.test(String(s).slice(0, 2000));
-      } catch { /* fall through */ }
+    const m = /^\/(.+)\/([gimsu]*)$/.exec(text);
+    // Patterns come from the filter lists. Overlong ones are treated as plain
+    // text rather than compiled. This bounds pattern size; it is not a full
+    // ReDoS mitigation.
+    if (m && m[1].length <= MAX_PATTERN) {
+      try { const re = new RegExp(m[1], m[2].replace('g', '')); return (s) => re.test(s); } catch { /* fall through */ }
     }
     return (s) => String(s).includes(text);
   };
