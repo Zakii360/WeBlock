@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "WeBlock",
   "short_name": "WeBlock",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Blocks ads, trackers and page annoyances, including YouTube ads, using filter lists that update every day.",
   "minimum_chrome_version": "121",
   "permissions": [
