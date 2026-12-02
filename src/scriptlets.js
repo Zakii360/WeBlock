@@ -10,9 +10,14 @@ function runScriptlets(list) {
 
   const needle = (text) => {
     if (!text) return () => true;
-    const m = /^\/(.+)\/([gimsu]*)$/.exec(text);
-    if (m) {
-      try { const re = new RegExp(m[1], m[2].replace('g', '')); return (s) => re.test(s); } catch { /* fall through */ }
+    const m = text.match(/^\/(.+)\/([gimsu]*)$/);
+    if (m && m[1].length <= 200) {
+      try {
+        const re = new RegExp(m[1], m[2].replace('g', ''));
+        // Cap the tested string length so a pathological pattern can't cause
+        // catastrophic backtracking against arbitrarily large page content.
+        return (s) => re.test(String(s).slice(0, 2000));
+      } catch { /* fall through */ }
     }
     return (s) => String(s).includes(text);
   };
