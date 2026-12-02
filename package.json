@@ -1,6 +1,6 @@
 {
   "name": "weblock",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "A Manifest V3 ad, tracker and annoyance blocker for Chrome, built from public filter lists plus its own rules.",
   "license": "MIT",
