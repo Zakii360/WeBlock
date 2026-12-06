@@ -4,7 +4,7 @@
 </div>
 
 [![Available on Firefox Add-ons](https://cdn.simpleicons.org/firefoxbrowser)](https://addons.mozilla.org/en-US/firefox/addon/weblockads/)
-
+### Watch the trailer! [Trailer](https://www.youtube.com/watch?v=BEZ4-9HAI1s)
 
 A Chrome (Manifest V3) extension that blocks ads, trackers and page annoyances, with extra work on YouTube ads and Google's full-screen "vignette" ads. Open source, no accounts, nothing leaves your browser.
 
