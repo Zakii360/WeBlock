@@ -1,6 +1,6 @@
 <div align="center">
   <h1>WeBlock</h1>
-  <img width="128" height="128" alt="WeBlock logo" src="https://github.com/user-attachments/assets/f59fb291-ece3-4594-a88d-c95acb021d8f" />
+  <img width="128" height="128" alt="WeBlock logo" src="https://github.com/Zakii360/WeBlock/blob/master/src/icons/icon128.png?raw=true" />
 </div>
 
 ### Download on Mozilla FireFox! [Download](https://addons.mozilla.org/en-US/firefox/addon/weblockads/)
