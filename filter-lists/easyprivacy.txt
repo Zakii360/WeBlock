@@ -1,8 +1,8 @@
 [Adblock Plus 1.1]
-! Checksum: 3PsfFL1K6HSNdReB9kzlmA
-! Version: 202612110732
+! Checksum: GnQGUoBX8vakq3RVz7mnvQ
+! Version: 202612120102
 ! Title: EasyPrivacy
-! Last modified: 11 Dec 2026 07:32 UTC
+! Last modified: 12 Dec 2026 01:02 UTC
 ! Expires: 1 days (update frequency)
 ! Homepage: https://easylist.to/
 ! Licence: https://easylist.to/pages/licence.html
