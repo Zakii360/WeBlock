@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zakii360.github.io/WeBlock/sitemap.xml
