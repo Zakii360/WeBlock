@@ -1,21 +1,42 @@
-<!DOCTYPE html>
-<html>
-
+<!doctype html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>WeBlock</title>
-  <meta name="author" content="Zakii360">
-  <meta name="description" content="1 of the BEST open source adblockers for FireFox and Chrome!">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <link href="styles.css" rel="stylesheet">
+  <meta name="theme-color" content="#f7f6f3">
+  <meta name="description" content="WeBlock blocks ads, trackers and page annoyances, with extra attention to YouTube. Open source and built to keep browsing data on your device.">
+  <title>WeBlock | A quieter, cleaner web</title>
+  <link rel="icon" href="./src/icons/icon48.png">
+  <style>
+    :root{color-scheme:light;--ink:#20221f;--muted:#6d716b;--line:#e4e3dc;--paper:#f7f6f3;--white:#fff;--red:#c74735;--redsoft:#f5e3df;--dark:#252723}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6}a{color:inherit}a:focus-visible{outline:3px solid #d78c7f;outline-offset:4px}.wrap{width:min(1100px,calc(100% - 48px));margin:auto}header{height:80px;border-bottom:1px solid var(--line);display:flex;align-items:center}.nav{display:flex;align-items:center;justify-content:space-between}.brand{display:flex;gap:11px;align-items:center;font-size:19px;font-weight:800;letter-spacing:-.04em;text-decoration:none}.brand img{width:35px;height:35px;border-radius:9px}.links{display:flex;gap:27px;align-items:center}.links a{text-decoration:none;color:var(--muted);font-size:13px}.links a:hover{color:var(--ink)}.links .get{background:var(--dark);color:#fff;padding:10px 15px;border-radius:6px}
+    .hero{padding:90px 0 78px;display:grid;grid-template-columns:1fr .9fr;gap:70px;align-items:center}.tag{display:inline-flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:800;color:var(--red)}.tag:before{content:"";width:22px;height:1px;background:var(--red)}h1{font-size:clamp(48px,6vw,78px);line-height:.99;letter-spacing:-.07em;margin:19px 0 22px;font-weight:760}.hero p{font-size:18px;line-height:1.7;color:var(--muted);max-width:500px}.actions{display:flex;gap:11px;flex-wrap:wrap;margin-top:28px}.btn{display:inline-block;padding:13px 18px;border-radius:6px;background:var(--red);color:#fff;text-decoration:none;font-size:14px;font-weight:750}.btn.alt{background:transparent;border:1px solid #c9c8c0;color:var(--ink)}.note{font-size:12px!important;margin-top:14px}
+    .visual{background:#242723;border-radius:12px;padding:20px;box-shadow:0 22px 50px #27271e1a;transform:rotate(1deg)}.browser{background:#f8f8f5;border-radius:7px;overflow:hidden}.bar{height:36px;background:#eaeae4;display:flex;align-items:center;padding:0 12px;gap:5px}.bar i{width:6px;height:6px;background:#c4c4bc;border-radius:50%}.url{height:14px;width:60%;margin-left:9px;background:#f8f8f5;border-radius:3px}.site{padding:23px}.site-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800}.site-head span:last-child{font-weight:500;color:#7b7c74}.video{height:170px;margin-top:16px;border-radius:5px;background:linear-gradient(135deg,#424740,#1e211e);display:grid;place-items:center;position:relative}.play{width:43px;height:43px;border-radius:50%;background:#ffffff20;border:1px solid #ffffff55;display:grid;place-items:center;color:#fff;font-size:14px}.clean-label{position:absolute;left:13px;bottom:12px;color:#cfd8cf;font-size:9px;letter-spacing:.12em}.ad{height:8px;width:65%;background:#e6e6df;margin-top:14px;border-radius:5px}.ad.small{width:43%;margin-top:8px}.status{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;background:#fff;border:1px solid #e6e6df;border-radius:6px;margin-top:12px;font-size:11px}.status strong{color:#3b7453}.status span{color:#777b73}
+    .proof{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 0}.proof .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.proof strong{font-size:14px}.proof span{font-size:12px;color:var(--muted)}
+    section{padding:78px 0}.heading{max-width:620px;margin-bottom:34px}.heading .tag{margin-bottom:12px}.heading h2{font-size:clamp(32px,4vw,48px);line-height:1.08;letter-spacing:-.055em;margin:0 0 12px}.heading p{color:var(--muted);margin:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.item{background:#fff;border:1px solid var(--line);border-radius:8px;padding:24px;min-height:190px}.icon{width:34px;height:34px;border-radius:7px;background:var(--redsoft);color:var(--red);display:grid;place-items:center;font-weight:800}.item h3{font-size:17px;margin:18px 0 7px;letter-spacing:-.025em}.item p{font-size:13px;color:var(--muted);margin:0}
+    .split{background:#eeede7;border-radius:12px;padding:42px;display:grid;grid-template-columns:1fr 1fr;gap:50px}.split h2{font-size:36px;line-height:1.08;letter-spacing:-.05em;margin:12px 0}.split p{color:var(--muted);font-size:14px}.facts{display:grid;gap:0}.facts div{padding:13px 0;border-bottom:1px solid #d8d7cf;font-size:13px}.facts b{color:var(--red);margin-right:9px}
+    .install{display:grid;grid-template-columns:1fr 1fr;gap:14px}.install article{background:#fff;border:1px solid var(--line);padding:25px;border-radius:8px}.install h3{margin:0 0 8px}.install p{color:var(--muted);font-size:13px}.install a{font-size:13px;font-weight:750;color:var(--red)}footer{border-top:1px solid var(--line);padding:27px 0;color:var(--muted);font-size:12px}.foot{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}.foot a{text-decoration:none}
+    @media(max-width:760px){.wrap{width:calc(100% - 32px)}.links a:not(.get){display:none}.hero{grid-template-columns:1fr;gap:38px;padding:60px 0}.visual{transform:none}.grid{grid-template-columns:1fr}.split{grid-template-columns:1fr;padding:28px;gap:18px}.install{grid-template-columns:1fr}section{padding:58px 0}}
+  </style>
 </head>
-
 <body>
-<h1>WeBlock</h1>
-  <p>1 of the BEST opensource adblockers for Chrome and FireFox</p>
-
-  <script src="script.js"></script>
+  <header><div class="wrap nav"><a class="brand" href="#"><img src="./src/icons/icon48.png" alt="">WeBlock</a><nav class="links" aria-label="Main navigation"><a href="#protection">Protection</a><a href="#privacy">Privacy</a><a href="#install">Install</a><a class="get" href="https://addons.mozilla.org/en-US/firefox/addon/weblockads/">Get WeBlock</a></nav></div></header>
+  <main>
+    <div class="wrap hero"><div><div class="tag">Less noise. More web.</div><h1>Keep the web. Lose the clutter.</h1><p>WeBlock blocks ads and trackers, clears away common page annoyances and gives YouTube some extra attention. Your browsing stays in your browser.</p><div class="actions"><a class="btn" href="https://addons.mozilla.org/en-US/firefox/addon/weblockads/">Add to Firefox</a><a class="btn alt" href="https://github.com/Zakii360/WeBlock/releases/latest">Get Chrome build</a></div><p class="note">Open source · No account · No browsing history collection</p></div>
+      <div class="visual" aria-label="Illustration of a clean video page without advertising"><div class="browser"><div class="bar"><i></i><i></i><i></i><div class="url"></div></div><div class="site"><div class="site-head"><span>WATCH / NOW</span><span>Recommended for you</span></div><div class="video"><div class="play">▶</div><span class="clean-label">VIDEO PLAYER</span></div><div class="ad"></div><div class="ad small"></div><div class="status"><strong>✓ Page cleaned</strong><span>Ads and trackers blocked</span></div></div></div></div>
+    </div>
+    <div class="proof"><div class="wrap"><span><strong>100,000+</strong> filter rules available</span><span><strong>Daily</strong> filter-list refresh</span><span><strong>Per-site</strong> controls and exceptions</span><span><strong>Chrome + Firefox</strong> builds</span></div></div>
+    <section id="protection"><div class="wrap"><div class="heading"><div class="tag">What gets handled</div><h2>Protection that works in the background.</h2><p>WeBlock combines network rules with page cleanup and targeted fixes for common trouble spots.</p></div><div class="grid">
+      <article class="item"><div class="icon">01</div><h3>Ads and trackers</h3><p>Filter lists block known advertising, tracking and unwanted network requests before they load.</p></article>
+      <article class="item"><div class="icon">02</div><h3>Cleaner pages</h3><p>Hide ad containers, cookie banners and sponsored blocks with cosmetic filters.</p></article>
+      <article class="item"><div class="icon">03</div><h3>YouTube support</h3><p>Extra handling for ad data, video ads and the ad-blocker warning. Site changes can affect how well these fixes work.</p></article>
+      <article class="item"><div class="icon">04</div><h3>Tracking parameters</h3><p>Strip common campaign and click identifiers such as utm parameters, fbclid and gclid from requests.</p></article>
+      <article class="item"><div class="icon">05</div><h3>Your own exceptions</h3><p>Pause protection on a site, use the master switch or pick an element you want hidden.</p></article>
+      <article class="item"><div class="icon">06</div><h3>Fresh filter lists</h3><p>Lists refresh daily, so domain rules can stay current without waiting for a new extension release.</p></article>
+    </div></div></section>
+    <section id="privacy"><div class="wrap"><div class="split"><div><div class="tag">No account needed</div><h2>Protection without a profile.</h2><p>WeBlock does not send visited URLs, page contents or browsing history to its developers. Filter lists are downloaded from their maintainers, but your browsing activity is not sent with those requests.</p></div><div class="facts"><div><b>✓</b> No accounts or analytics</div><div><b>✓</b> No browsing-history uploads</div><div><b>✓</b> Settings and site exceptions stay local</div><div><b>✓</b> Open source code you can inspect</div></div></div></div></section>
+    <section id="install"><div class="wrap"><div class="heading"><div class="tag">Install</div><h2>Choose your browser.</h2><p>Install the published Firefox add-on or download the latest Chrome-compatible build.</p></div><div class="install"><article><h3>Firefox</h3><p>Install from Mozilla Add-ons. The separate Firefox build targets Firefox 140 and newer.</p><a href="https://addons.mozilla.org/en-US/firefox/addon/weblockads/">Install WeBlock for Firefox ↗</a></article><article><h3>Chrome, Edge and Brave</h3><p>Download the latest release, extract it and load the extension folder from your browser's extensions page.</p><a href="https://github.com/Zakii360/WeBlock/releases/latest">Download the latest build ↗</a></article></div></div></section>
+  </main>
+  <footer><div class="wrap foot"><span>© 2026 WeBlock · MIT License</span><span><a href="https://github.com/Zakii360/WeBlock">Source code</a> · <a href="https://www.youtube.com/watch?v=BEZ4-9HAI1s">Watch the trailer</a></span></div></footer>
 </body>
-
 </html>
