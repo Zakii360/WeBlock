@@ -4,7 +4,10 @@
 </div>
 
 <div align="center">
-  <a href="https://addons.mozilla.org/en-US/firefox/addon/weblockads/" aria-label="Install WeBlock for Firefox"><img src="https://upload.wikimedia.org/wikipedia/commons/a/a0/Firefox_logo%2C_2019.svg" width="48" height="48" alt="Firefox"></a>
+  <p>Install WeBlock for free by clicking the FireFox logo!</p>
+  <a href="https://addons.mozilla.org/en-US/firefox/addon/weblockads/" aria-label="Install WeBlock for Firefox">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/a/a0/Firefox_logo%2C_2019.svg" width="48" height="48" alt="Firefox"></a>
+ 
   <br>
   <a href="https://www.youtube.com/watch?v=BEZ4-9HAI1s"><img src="https://img.youtube.com/vi/BEZ4-9HAI1s/hqdefault.jpg" width="640" alt="Watch the WeBlock trailer"></a>
 </div>
