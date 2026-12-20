@@ -1,8 +1,8 @@
 [Adblock Plus 1.1]
-! Checksum: padO3YEXV6/sS3/BmfnACA
-! Version: 202612200341
+! Checksum: YP154iiKLo5o0nUKWnglFg
+! Version: 202612200941
 ! Title: EasyPrivacy
-! Last modified: 20 Dec 2026 03:41 UTC
+! Last modified: 20 Dec 2026 09:41 UTC
 ! Expires: 1 days (update frequency)
 ! Homepage: https://easylist.to/
 ! Licence: https://easylist.to/pages/licence.html
@@ -13477,6 +13477,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||domaintools.com/buffer.pgif?
 ||dominos.co.uk/qRgAwS/
 ||dotesports.com/sp.js
+||download.amd.com/js/analytics/analyticscore-min.js
 ||dp.shoprunner.com^
 ||dribbble.com/client_app/events
 ||dribbble.com/client_app/screenshot_boost_ad_events
