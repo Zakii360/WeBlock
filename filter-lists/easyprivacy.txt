@@ -1,8 +1,8 @@
 [Adblock Plus 1.1]
-! Checksum: M8+mDjTfPtSSU23ZrScDXA
-! Version: 202612252122
+! Checksum: 2gExukLGXp171aY6ztpjCQ
+! Version: 202612260122
 ! Title: EasyPrivacy
-! Last modified: 25 Dec 2026 21:22 UTC
+! Last modified: 26 Dec 2026 01:22 UTC
 ! Expires: 1 days (update frequency)
 ! Homepage: https://easylist.to/
 ! Licence: https://easylist.to/pages/licence.html
@@ -1340,6 +1340,7 @@
 /index.track?
 /indextools.js
 /ingest/array/*/config.js
+/ingest/e/*$~third-party,xmlhttprequest
 /ingest/i/v0/*
 /init?*&fallbackUserId=
 /inline-pixel.js
@@ -10038,6 +10039,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||ph.cto.new^
 ||photobox.com/event
 ||photobox.com/logs
+||photos.pixlee.co^
 ||phrasetech.com/api/collect
 ||pi.ispot.tv^
 ||pi.pardot.com/analytics?
@@ -10486,6 +10488,7 @@ $third-party,xmlhttprequest,domain=opensubtitles.org
 ||ssl-images-amazon.com/images/I/31YXrY93hfL.js$domain=imdb.com
 ||ssl.ceneo.pl/ct/
 ||ssr.streamrail.net^
+||sst.merchology.com^
 ||st.cdnco.us^
 ||st.linkfire.com^
 ||st.putler.com^
