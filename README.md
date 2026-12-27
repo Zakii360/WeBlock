@@ -5,7 +5,7 @@
   <p>
     <a href="https://github.com/Zakii360/WeBlock/actions/workflows/build-extension.yml"><img alt="Chrome build" src="https://github.com/Zakii360/WeBlock/actions/workflows/build-extension.yml/badge.svg?branch=master"></a>
     <a href="https://github.com/Zakii360/WeBlock/actions/workflows/build-firefox.yml"><img alt="Firefox build" src="https://github.com/Zakii360/WeBlock/actions/workflows/build-firefox.yml/badge.svg?branch=master"></a>
-    <a href="https://img.shields.io/badge/license-MIT-informational"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-informational"></a>
+    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-informational"></a>
   </p>
   <p>
     <a href="https://github.com/Zakii360/WeBlock/releases/download/latest-build/WeBlock-Chrome-Extension.zip">Download for Chrome</a>
@@ -15,7 +15,7 @@
   <a href="https://www.youtube.com/watch?v=BEZ4-9HAI1s"><img src="https://img.youtube.com/vi/BEZ4-9HAI1s/hqdefault.jpg" width="640" alt="Watch the WeBlock trailer"></a>
 </div>
 
-A Manifest V3 blocker with dedicated YouTube handling. The Chrome build keeps roughly 30,000 rules active and enables more from its larger shared rule pool when space is available. No account or browsing-history upload is required.
+A Manifest V3 blocker with dedicated YouTube handling. The Chrome build keeps roughly 30,000 rules active and enables more from its larger shared rule pool when space is available. No account, telemetry, or browsing-history reporting.
 
 ## What it does
 
