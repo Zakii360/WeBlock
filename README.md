@@ -1,18 +1,21 @@
 <div align="center">
   <h1>WeBlock</h1>
   <img width="128" height="128" alt="WeBlock logo" src="https://github.com/Zakii360/WeBlock/blob/master/src/icons/icon128.png?raw=true" />
-</div>
-
-<div align="center">
-  <p>Install WeBlock for free by clicking the FireFox logo!</p>
-  <a href="https://addons.mozilla.org/en-US/firefox/addon/weblockads/" aria-label="Install WeBlock for Firefox">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/a/a0/Firefox_logo%2C_2019.svg" width="48" height="48" alt="Firefox"></a>
- 
-  <br>
+  <p>Block ads, trackers and page clutter in Chrome and Firefox.</p>
+  <p>
+    <a href="https://github.com/Zakii360/WeBlock/actions/workflows/build-extension.yml"><img alt="Chrome build" src="https://github.com/Zakii360/WeBlock/actions/workflows/build-extension.yml/badge.svg?branch=master"></a>
+    <a href="https://github.com/Zakii360/WeBlock/actions/workflows/build-firefox.yml"><img alt="Firefox build" src="https://github.com/Zakii360/WeBlock/actions/workflows/build-firefox.yml/badge.svg?branch=master"></a>
+    <a href="https://img.shields.io/badge/license-MIT-informational"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-informational"></a>
+  </p>
+  <p>
+    <a href="https://github.com/Zakii360/WeBlock/releases/download/latest-build/WeBlock-Chrome-Extension.zip">Download for Chrome</a>
+    · <a href="https://addons.mozilla.org/en-US/firefox/addon/weblockads/">Install in Firefox</a>
+    · <a href="https://github.com/Zakii360/WeBlock/releases/download/weblock-firefox-v2.0.1/WeBlock-Firefox-2.0.1.zip">Firefox ZIP</a>
+  </p>
   <a href="https://www.youtube.com/watch?v=BEZ4-9HAI1s"><img src="https://img.youtube.com/vi/BEZ4-9HAI1s/hqdefault.jpg" width="640" alt="Watch the WeBlock trailer"></a>
 </div>
 
-A Chrome (Manifest V3) extension that blocks ads, trackers and page annoyances, with extra work on YouTube ads and Google's full-screen "vignette" ads. Open source, no accounts, nothing leaves your browser.
+A Manifest V3 blocker with dedicated YouTube handling. The Chrome build keeps roughly 30,000 rules active and enables more from its larger shared rule pool when space is available. No account or browsing-history upload is required.
 
 ## What it does
 
@@ -35,22 +38,29 @@ A Chrome (Manifest V3) extension that blocks ads, trackers and page annoyances, 
 - The buffering nudge is a workaround, not a cure. If YouTube throttles the video download itself on its servers, nothing in the browser can undo that.
 - Scriptlets and YouTube handling run on the top-level page only, not inside iframes.
 
-## Build (intermediate programming knowledge)
+## Install
 
-Needs Node 20+.
+### Chrome
 
-```
+[Download the ready-to-load Chrome ZIP](https://github.com/Zakii360/WeBlock/releases/download/latest-build/WeBlock-Chrome-Extension.zip). Extract it, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the extracted folder.
+
+### Firefox
+
+[Install from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/weblockads/). The [Firefox ZIP](https://github.com/Zakii360/WeBlock/releases/download/weblock-firefox-v2.0.1/WeBlock-Firefox-2.0.1.zip) is also published for temporary testing and AMO submission.
+
+### Build from source
+
+Needs Node.js 20+.
+
+```sh
 npm install
 npm run build:all    # download lists, compile, validate
 npm test
+npm run build:firefox
+npm run validate:firefox
 ```
 
-Load `dist/` from `chrome://extensions` with Developer mode on. A prebuilt zip is attached to the "latest-build" release. Instructions for that are below.
-
-## Want an easier build? (minimal programming knowledge)
-
-Open the latest release from the releases page and download the first `.zip` file
-Extract the contents and then head to `chrome://extensions` with Developer mode on and click load unpacked and choose the unzipped folder.
+The Chrome build writes `dist/`; the Firefox package is generated separately.
 
 ## Adding your own rules
 
