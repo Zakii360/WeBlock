@@ -1,10 +1,10 @@
 ![Adblock Plus 2.0]
-! Checksum: 6a9yy7sKUKCFQLnfKYSheg
-! Diff-Path: ../patches/3/3-s-1798514066-3600.patch
+! Checksum: bUOECo09OtPOMgs8PR+Bcg
+! Diff-Path: ../patches/3/3-s-1798564150-3600.patch
 ! Title: AdGuard Tracking Protection filter
 ! Description: The most comprehensive list of various online counters and web analytics tools. Use this filter if you do not want your actions on the Internet to be tracked.
-! Version: 2.1.19.21
-! TimeUpdated: 2026-12-29T03:13:24+00:00
+! Version: 2.1.19.28
+! TimeUpdated: 2026-12-29T17:08:23+00:00
 ! Expires: 5 days (update frequency)
 ! Homepage: https://github.com/AdguardTeam/AdGuardFilters
 ! License: https://github.com/AdguardTeam/AdguardFilters/blob/master/LICENSE
@@ -506,6 +506,9 @@ biteki.com##.slick-slide > div[id] + script:upward(1):remove()
 !
 ! NOTE: Regular rules
 !
+||analytics2.truyen-hentai.com^
+||track.bidgx.com^
+||srv.bidgx.com^
 ||px.brandsystem.group^
 ||npmcache.com^
 ||tracker-ec-force.com^
@@ -119580,6 +119583,13 @@ biteki.com##.slick-slide > div[id] + script:upward(1):remove()
 !
 ! NOTE: Regular rules
 !
+||trk2.peatix.com^
+||gif.mb.softbank.jp^
+||kuronekoyamato.webcas.net^
+||ml7.baitoru.com^
+||auth.rainbet.com^
+||auth.rbg.gg^
+||metrics.rbg.gg^
 ||realcontent.fprime.at^
 ||evt.uchi.ru^
 ||m-tag.tver.jp^
@@ -171417,6 +171427,10 @@ $domain=gettr.com|raycast.com,permissions=local-network=()
 !
 ! NOTE: Specific rules
 !
+||capi.connatix.com/metrics/$important
+||ins.connatix.com/*/insights$important
+||lightning-recommend.io/api/*/tracking/
+hands.net###recommendarea-cate
 ||pixhost.cc/*/|$script
 ||fincutmen.com/monitoring|
 ||trueprivacy.io/cdn-cgi/trace
@@ -178794,6 +178808,8 @@ dlsdk.appsflyer.com^
 !
 ! NOTE: Regular rules
 !
+||event.ssp.taxssp.com^
+||tra-*.free-reels.com^
 ||m-tag.tver.jp^
 ||hermes-api.learnings.ai^
 ||log.elementagames.com^
@@ -180078,6 +180094,8 @@ d4?appid*type*
 !@@||mc.yandex.ru/metrika/watch.js$domain=
 !
 !
+! https://colorful.futabanet.jp/list/suiri/regist unable to register
+@@||googletagmanager.com/gtm.js$domain=colorful.futabanet.jp
 ! https://github.com/AdguardTeam/AdguardFilters/issues/250787
 @@||googletagmanager.com/gtm.js$domain=heraldo.es
 ! https://github.com/AdguardTeam/AdguardFilters/issues/250758
@@ -184815,10 +184833,12 @@ demae-can.com##+js(remove-attr, data-trm-action|data-trm-category|data-trm-label
 ||carbongarden.net^
 ||carcheetah.com^
 ||carconqueror.com^
+||cardcolleague.com^
 ||cardcoyote.com^
 ||cardmanor.com^
 ||cardmethod.com^
 ||cardproducer.com^
+||cardscouting.com^
 ||carefuldolls.com^
 ||cargrasp.com^
 ||caringcast.com^
@@ -184889,6 +184909,7 @@ demae-can.com##+js(remove-attr, data-trm-action|data-trm-category|data-trm-label
 ||cinemafair.com^
 ||circascope.com^
 ||circlelevel.com^
+||cispromos.com^
 ||citizensactive.com^
 ||citydeal.net^
 ||clammychicken.com^
@@ -186289,6 +186310,7 @@ demae-can.com##+js(remove-attr, data-trm-action|data-trm-category|data-trm-label
 ||piquantvortex.com^
 ||piratekarma.com^
 ||pitmanmusic.com^
+||pitykitty.com^
 ||pivotfresh.com^
 ||pixeledhub.com^
 ||pixelmoonstudio.com^
@@ -186531,6 +186553,7 @@ demae-can.com##+js(remove-attr, data-trm-action|data-trm-category|data-trm-label
 ||retrievemint.com^
 ||retrocrypt.com^
 ||retrorays.com^
+||retrorecap.com^
 ||reversetickets.com^
 ||reviewacousticguitar.com^
 ||revivalvoice.com^
@@ -186731,6 +186754,7 @@ demae-can.com##+js(remove-attr, data-trm-action|data-trm-category|data-trm-label
 ||sicksmash.com^
 ||siderain.com^
 ||sidetrades.com^
+||sierraflow.net^
 ||sierrakermit.com^
 ||sigmawizard.com^
 ||signalartists.com^
