@@ -20,6 +20,7 @@ const DIST = path.join(ROOT, 'dist');
 const GUARANTEED = 30_000;
 const PER_RULESET = 5_000;
 const MAX_RULES = 200_000;
+const RESERVED_RULES = 1; // Tracking-parameter redirect added after list conversion.
 const MAX_REGEX = 1_000;
 
 const stable = (value) => JSON.stringify(value, (_, v) =>
@@ -84,7 +85,7 @@ async function compileNetwork(lists) {
         }
         const key = stable(copy);
         if (seen.has(key)) continue;
-        if (total >= MAX_RULES) continue;
+        if (total >= MAX_RULES - RESERVED_RULES) continue;
         seen.add(key);
         if (copy.condition.regexFilter) regexCount++;
         const kind = copy.action.type === 'allow' || copy.action.type === 'allowAllRequests' ? 'allow'
