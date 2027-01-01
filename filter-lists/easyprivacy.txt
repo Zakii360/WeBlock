@@ -1,8 +1,8 @@
 [Adblock Plus 1.1]
-! Checksum: 4ieECpT1gy8x/EtWQcn8Qg
-! Version: 202612312222
+! Checksum: SaZMWBQg4hJE5Yoz8UJacA
+! Version: 202701010302
 ! Title: EasyPrivacy
-! Last modified: 31 Dec 2026 22:22 UTC
+! Last modified: 01 Jan 2027 03:02 UTC
 ! Expires: 1 days (update frequency)
 ! Homepage: https://easylist.to/
 ! Licence: https://easylist.to/pages/licence.html
@@ -19,6 +19,8 @@
 &event_name=view_item_list&
 &EventType=DataDealImpression&
 &EventType=Impression&
+&gtm=*&cx=
+&gtm=*&gcd=
 &gtm=*&tag_exp=
 &hitType=pageview&
 &http_referer=$script,xmlhttprequest,domain=~biletomat.pl|~facebook.com|~jobscore.com
